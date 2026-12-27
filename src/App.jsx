@@ -3,7 +3,6 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Navbar from "./pages/Navbar";
 
 
-import About from "./pages/about";
 import Skills from "./pages/Skills";
 import Example from "./pages/Example";
 import Resume from "./pages/Resume";
