@@ -62,7 +62,7 @@ function ParallaxText({
                 style={{ x }}
             >
                 {Array.from({ length: 8 }).map((_, i) => (
-                    <span key={i} className="block mr-10 last:mr-10">{children}</span>
+                    <span key={i} className="mr-6 block sm:mr-10">{children}</span>
                 ))}
             </motion.div>
         </div>

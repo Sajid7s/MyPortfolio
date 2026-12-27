@@ -73,22 +73,22 @@ function DockItem({
       onMouseLeave={() => setIsHovered(false)}
       className={cn(
         "relative flex items-center justify-center",
-        "rounded-2xl transition-colors duration-200",
+        "rounded-xl transition-colors duration-200 sm:rounded-2xl",
         "focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 dark:focus-visible:ring-white/50",
         item.isActive && "bg-neutral-200/50 dark:bg-white/10",
       )}
       style={{
-        width: reducedMotion ? iconSize : size,
-        height: reducedMotion ? iconSize : size,
-        y: reducedMotion || isVertical ? 0 : smoothY,
-        x: reducedMotion || !isVertical ? 0 : smoothY,
+        width: reducedMotion || maxScale <= 1 ? iconSize : size,
+        height: reducedMotion || maxScale <= 1 ? iconSize : size,
+        y: reducedMotion || maxScale <= 1 || isVertical ? 0 : smoothY,
+        x: reducedMotion || maxScale <= 1 || !isVertical ? 0 : smoothY,
       }}
       whileTap={reducedMotion ? undefined : { scale: 0.9 }}
     >
       {/* Icon Container */}
       <motion.div
         className={cn(
-          "relative w-full h-full rounded-2xl overflow-hidden",
+          "relative h-full w-full overflow-hidden rounded-xl sm:rounded-2xl",
           "bg-gradient-to-b from-neutral-100 to-neutral-50",
           "dark:from-neutral-800 dark:to-neutral-900",
           "backdrop-blur-sm",
@@ -199,7 +199,7 @@ function DockItem({
 
       {/* Hover glow */}
       <motion.div
-        className="absolute inset-0 rounded-2xl pointer-events-none"
+        className="pointer-events-none absolute inset-0 rounded-xl sm:rounded-2xl"
         animate={{
           boxShadow: isHovered
             ? "0 0 30px rgba(255,255,255,0.15)"
@@ -263,10 +263,10 @@ function MagneticDock({
 
   return (
     <motion.div
-      onMouseMove={reducedMotion ? undefined : handleMouseMove}
+      onMouseMove={reducedMotion || maxScale <= 1 ? undefined : handleMouseMove}
       onMouseLeave={handleMouseLeave}
       className={cn(
-        "inline-flex items-end gap-2 p-3 rounded-3xl",
+        "inline-flex max-w-[calc(100vw-1rem)] items-end gap-1.5 rounded-2xl p-2 sm:gap-2 sm:rounded-3xl sm:p-3",
         variantStyles[variant],
         positionStyles[position],
         "shadow-xl shadow-black/10 dark:shadow-black/30",

@@ -37,10 +37,9 @@ const Skills = () => {
   ];
 
   return (
-    <div className="h-[680px] w-full items-center justify-center">
+    <main className="flex h-dvh w-full items-center justify-center overflow-hidden">
       <WheelCarousel items={projects} />
-    </div>
-    
+    </main>
   );
 };
 

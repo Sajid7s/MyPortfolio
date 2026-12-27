@@ -104,6 +104,11 @@ export function WheelCarousel({
   const [rotation, setRotation] = useState(startingIndex);
   const [selectedIndex, setSelectedIndex] = useState(startingIndex);
   const [isDragging, setIsDragging] = useState(false);
+  const [containerSize, setContainerSize] = useState(() => ({
+    width: typeof window !== "undefined" ? window.innerWidth : 1024,
+    height: typeof window !== "undefined" ? window.innerHeight : 768,
+  }));
+  const outerRef = useRef(null);
   const stageRef = useRef(null);
   const rotationRef = useRef(startingIndex);
   const selectedRef = useRef(startingIndex);
@@ -115,6 +120,32 @@ export function WheelCarousel({
   const frameRef = useRef(null);
 
   useEffect(() => setThemeReady(true), []);
+
+  useEffect(() => {
+    const node = outerRef.current;
+    if (!node) return;
+
+    const updateSize = (width, height) => {
+      if (width <= 0 || height <= 0) return;
+      setContainerSize((prev) =>
+        prev.width === Math.round(width) && prev.height === Math.round(height)
+          ? prev
+          : { width: Math.round(width), height: Math.round(height) },
+      );
+    };
+
+    const rect = node.getBoundingClientRect();
+    updateSize(rect.width, rect.height);
+
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      const nextRect = node.getBoundingClientRect();
+      updateSize(nextRect.width, nextRect.height);
+    });
+    observer.observe(node);
+
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const normalizedIndex = wrapIndex(selectedRef.current, itemCount);
@@ -310,17 +341,94 @@ export function WheelCarousel({
 
   const safeSelectedIndex = wrapIndex(selectedIndex, itemCount);
   const selectedItem = carouselItems[safeSelectedIndex];
+  const { width: containerWidth, height: containerHeight } = containerSize;
+  const isLandscapeShort = containerWidth >= 560 && containerHeight < 520;
+  const isStacked =
+    (containerWidth < 768 ||
+      (containerWidth < 900 && containerHeight > containerWidth)) &&
+    !isLandscapeShort;
+  const isTablet = containerWidth >= 768 && containerWidth < 1024 && !isLandscapeShort && !isStacked;
+  const effectiveStageWidth = Math.min(
+    contentWidth,
+    Math.max(260, containerWidth - (isStacked ? 32 : isLandscapeShort ? 32 : 48)),
+  );
+  const effectiveInnerHeight = Math.max(
+    200,
+    containerHeight - (isLandscapeShort ? 92 : isStacked ? 120 : 136),
+  );
+  const effectivePhotoWidth = isTablet
+    ? Math.max(photoWidth, 32)
+    : isLandscapeShort
+      ? 30
+      : photoWidth;
+  const wheelBoxWidth = isStacked
+    ? effectiveStageWidth
+    : effectiveStageWidth * (1 - effectivePhotoWidth / 100);
+  const estimatedWheelHeight = isStacked
+    ? Math.max(200, effectiveInnerHeight - Math.min(containerHeight * 0.34, 240))
+    : effectiveInnerHeight;
+  const effectiveRadius = isStacked
+    ? Math.min(
+        radius,
+        Math.max(130, Math.round(estimatedWheelHeight * 0.56)),
+        Math.max(140, Math.round(wheelBoxWidth * 0.48)),
+      )
+    : isLandscapeShort
+      ? Math.min(radius, Math.max(120, Math.round(estimatedWheelHeight * 0.45)))
+      : Math.min(
+          radius,
+          Math.max(180, Math.round(wheelBoxWidth * 0.62)),
+          Math.max(180, Math.round(estimatedWheelHeight * 0.56)),
+        );
+  const effectiveSpacing = isStacked
+    ? containerWidth < 420
+      ? Math.min(spacing, 13.5)
+      : Math.min(spacing, 14)
+    : isLandscapeShort
+      ? Math.min(spacing, 14)
+      : spacing;
+  const effectiveVisibleItems = isLandscapeShort
+    ? Math.min(visibleItems, 3)
+    : isStacked
+      ? containerHeight < 680
+        ? Math.min(visibleItems, 4)
+        : Math.min(visibleItems, 5)
+      : visibleItems;
+  const effectiveApexInset = isStacked
+    ? containerWidth < 400
+      ? 18
+      : 22
+    : isLandscapeShort
+      ? 22
+      : isTablet
+        ? Math.min(apexInset, 24)
+        : apexInset;
+  const effectiveMarkerSize = isStacked || isLandscapeShort
+    ? Math.min(markerSize, 10)
+    : isTablet
+      ? Math.min(markerSize, 14)
+      : markerSize;
+  const effectiveMarkerGap = isStacked || isLandscapeShort
+    ? Math.min(markerGap, 10)
+    : isTablet
+      ? Math.min(markerGap, 16)
+      : markerGap;
+  const effectiveEdgeFadeSize = isStacked || isLandscapeShort
+    ? Math.min(edgeFadeSize, 22)
+    : edgeFadeSize;
   const mask = edgeFade
-    ? `linear-gradient(to bottom, transparent 0%, black ${edgeFadeSize}%, black ${100 - edgeFadeSize}%, transparent 100%)`
+    ? `linear-gradient(to bottom, transparent 0%, black ${effectiveEdgeFadeSize}%, black ${100 - effectiveEdgeFadeSize}%, transparent 100%)`
     : undefined;
 
   return (
     <motion.div
+      ref={outerRef}
       initial={appear && !reduceMotion ? { opacity: 0, y: 18 } : false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: reduceMotion ? 0 : 0.7, ease: [0.16, 1, 0.3, 1] }}
       className={cn(
-        "flex h-full min-h-[420px] w-full items-center justify-center overflow-hidden",
+        "flex h-full min-h-[320px] w-full flex-col items-center justify-center overflow-hidden px-4 pt-5 pb-24 sm:px-6 sm:pt-6 sm:pb-28 lg:px-10",
+        isLandscapeShort && "px-4 pt-3 pb-20",
         className,
       )}
       style={{ backgroundColor: palette.background }}
@@ -331,17 +439,25 @@ export function WheelCarousel({
         aria-label="Wheel carousel"
         aria-activedescendant={
           Math.abs(shortestOffset(safeSelectedIndex, rotation, itemCount)) <=
-          visibleItems + 1
+          effectiveVisibleItems + 1
             ? `${instanceId}-item-${safeSelectedIndex}`
             : undefined
         }
         tabIndex={0}
         className={cn(
-          "flex h-full w-full touch-none select-none items-stretch overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-current",
-          photoSide === "right" && "flex-row-reverse",
+          "flex h-full w-full touch-none select-none overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-current",
+          isStacked
+            ? "flex-col items-center justify-center gap-3 sm:gap-5"
+            : cn(
+                "flex-row items-stretch",
+                photoSide === "right" && "flex-row-reverse",
+              ),
           isDragging ? "cursor-grabbing" : "cursor-grab",
         )}
-        style={{ maxWidth: contentWidth, gap }}
+        style={{
+          maxWidth: contentWidth,
+          gap: isStacked ? undefined : gap,
+        }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerEnd}
@@ -349,19 +465,30 @@ export function WheelCarousel({
         onKeyDown={handleKeyDown}
       >
         <div
-          className="flex h-full shrink-0 items-center justify-center"
+          className={cn(
+            "flex shrink-0 items-center justify-center",
+            isStacked ? "w-full pt-1" : "h-full",
+          )}
           style={{
-            width: `${photoWidth}%`,
+            width: isStacked ? undefined : `${effectivePhotoWidth}%`,
             backgroundColor: palette.background,
           }}
         >
           <div
             className={cn(
-              "relative w-full max-h-full overflow-hidden",
+              "relative overflow-hidden",
+              isStacked
+                ? "aspect-[4/3] w-full max-w-[230px] max-h-[34dvh] sm:max-w-[300px]"
+                : isLandscapeShort
+                  ? "aspect-[4/3] max-h-full w-full"
+                  : "w-full max-h-full",
               photoClassName,
             )}
             style={{
-              aspectRatio: aspectRatios[photoAspect],
+              aspectRatio:
+                isStacked || isLandscapeShort
+                  ? undefined
+                  : aspectRatios[photoAspect],
               borderRadius: photoRadius,
               backgroundColor: palette.panel,
             }}
@@ -383,7 +510,10 @@ export function WheelCarousel({
         </div>
 
         <div
-          className="relative h-full min-w-0 flex-1 overflow-hidden"
+          className={cn(
+            "relative min-h-0 min-w-0 flex-1 overflow-hidden",
+            isStacked ? "w-full" : "h-full",
+          )}
           style={{ maskImage: mask, WebkitMaskImage: mask }}
         >
           {showMarker && (
@@ -391,10 +521,10 @@ export function WheelCarousel({
               aria-hidden="true"
               className="absolute top-1/2 z-10 -translate-y-1/2 rounded-full"
               style={{
-                left: `calc(${apexInset}% - ${markerGap}px)`,
-                width: markerSize,
-                height: markerSize,
-                marginLeft: -markerSize,
+                left: `calc(${effectiveApexInset}% - ${effectiveMarkerGap}px)`,
+                width: effectiveMarkerSize,
+                height: effectiveMarkerSize,
+                marginLeft: -effectiveMarkerSize,
                 backgroundColor: palette.marker,
               }}
             />
@@ -402,13 +532,13 @@ export function WheelCarousel({
 
           {carouselItems.map((item, index) => {
             const offset = shortestOffset(index, rotation, itemCount);
-            if (Math.abs(offset) > visibleItems + 1) return null;
+            if (Math.abs(offset) > effectiveVisibleItems + 1) return null;
 
-            const angle = offset * spacing;
+            const angle = offset * effectiveSpacing;
             const radians = (angle * Math.PI) / 180;
-            const x = -radius * (1 - Math.cos(radians));
-            const y = radius * Math.sin(radians);
-            const distance = Math.min(Math.abs(offset) / visibleItems, 1);
+            const x = -effectiveRadius * (1 - Math.cos(radians));
+            const y = effectiveRadius * Math.sin(radians);
+            const distance = Math.min(Math.abs(offset) / effectiveVisibleItems, 1);
             const opacity = Math.cos((distance * Math.PI) / 2);
             const scale = 1 - Math.min(Math.abs(offset) * 0.04, 0.45);
             const selected = Math.abs(offset) < 0.5;
@@ -420,11 +550,16 @@ export function WheelCarousel({
                 role="option"
                 aria-selected={selected}
                 className={cn(
-                  "pointer-events-none absolute top-1/2 origin-left whitespace-nowrap text-[clamp(1rem,2.4vw,1.625rem)] font-medium leading-none tracking-[-0.01em]",
+                  "pointer-events-none absolute top-1/2 origin-left whitespace-nowrap font-medium leading-none tracking-[-0.01em]",
+                  isStacked
+                    ? "text-[clamp(0.95rem,4.2vw,1.35rem)]"
+                    : isLandscapeShort
+                      ? "text-[clamp(0.875rem,2.4vw,1.15rem)]"
+                      : "text-[clamp(1rem,2.1vw,1.625rem)]",
                   itemClassName,
                 )}
                 style={{
-                  left: `${apexInset}%`,
+                  left: `${effectiveApexInset}%`,
                   color: selected ? palette.selected : palette.text,
                   opacity,
                   transform: `translate(${x}px, ${y}px) translateY(-50%) rotate(${angle}deg) scale(${scale})`,
@@ -436,6 +571,16 @@ export function WheelCarousel({
           })}
         </div>
       </div>
+
+      {isStacked && (
+        <p
+          aria-hidden="true"
+          className="mt-1 mb-1 shrink-0 text-[11px] font-medium uppercase tracking-[0.16em]"
+          style={{ color: palette.text }}
+        >
+          Swipe up or down
+        </p>
+      )}
 
       <span className="sr-only" aria-live="polite">
         {selectedItem.label}, item {safeSelectedIndex + 1} of {itemCount}

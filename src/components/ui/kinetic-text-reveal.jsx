@@ -185,7 +185,7 @@ export const KineticTextReveal = forwardRef((
           <span
             key={`${run}-${index}`}
             className={cn(
-              "inline-block overflow-hidden align-baseline pb-1",
+              "inline-block max-w-full overflow-hidden align-baseline pb-1",
               maskClassName,
             )}
             aria-hidden="true"

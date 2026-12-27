@@ -10,7 +10,7 @@ export function Example() {
       data-lenis-prevent
       className="relative h-dvh w-full overflow-y-auto overscroll-contain [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] scrollbar-none"
     >
-      <h1 className="elegant-text pt-12 text-center text-7xl font-medium">
+      <h1 className="elegant-text px-4 pt-8 text-center text-5xl font-medium sm:pt-12 sm:text-6xl md:text-7xl">
         Projects
       </h1>
       <ScrollSplitCard
