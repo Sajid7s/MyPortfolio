@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { HashRouter, Routes, Route } from "react-router-dom";
 
 import Navbar from "./pages/Navbar";
 import Skills from "./pages/Skills";
@@ -9,7 +9,7 @@ import Hero from "./pages/Hero";
 
 function App() {
   return (
-    <BrowserRouter>
+    <HashRouter>
 
       <Navbar />
 
@@ -21,7 +21,7 @@ function App() {
         <Route path="/contact" element={<Contact />} />
       </Routes>
 
-    </BrowserRouter>
+    </HashRouter>
   );
 }
 
